@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавить скриншот</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Шапка (упрощенная для второй страницы) -->
+    <header>
+        <div class="container">
+            <div class="header-container">
+                <a href="index.html" class="logo" style="text-decoration: none; color: black;">
+                    <div class="logo-icon">
+                        <span class="corner tl"></span><span class="corner tr"></span>
+                        <span class="corner bl"></span><span class="corner br"></span>
+                    </div>
+                    <span class="logo-text">Скриншоты</span>
+                </a>
+                <div class="header-right">
+                    <div id="userHeader" class="auth-top">
+                        <span id="userGreeting">
+    <span class="greeting-text">Здравствуйте, </span>
+    <span class="user-name">Пользователь</span>
+</span>
+                        <a href="index.html" style="font-size:14px; text-decoration: none; color: #666; margin-left: 15px;" onclick="logout(); return false;">Выход</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- СТРАНИЦА ДОБАВЛЕНИЯ -->
+    <main class="container" id="page-add">
+        <div class="detail-actions" id="addActions" style="display: none;">
+            <div class="detail-date" id="addDate">Добавлено 11 августа</div>
+            <div class="detail-buttons">
+                <button class="btn-copy" id="addCopyBtn" onclick="copyLink()" style="display: none;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    Скопировать ссылку
+                </button>
+                <a href="index.html" class="btn-back">
+                    <span class="icon-back">‹</span> Назад
+                </a>
+            </div>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/jpeg, image/png" style="display: none;">
+        
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+            <div id="uploadContent">
+                <div class="upload-icon">+</div>
+                <div class="upload-text">Загрузите фотографию</div>
+                <div class="upload-hint">(допустимый формат - jpg, максимальный размер - 3 Мb)</div>
+            </div>
+            <img id="imagePreview" style="display: none; max-width: 100%; max-height: 100%; object-fit: contain;">
+        </div>
+
+        <div class="add-actions">
+            <button class="btn-primary disabled" id="publishBtn" disabled onclick="publishImage()">Опубликовать скриншот</button>
+            <label class="checkbox-group" style="margin:0;">
+                <input type="checkbox" id="privateCheckbox" onchange="toggleAddCopyBtn()">
+                <span>Доступен только по прямой ссылке</span>
+            </label>
+        </div>
+    </main>
+
+
+    <!-- Подвал -->
+    <footer>
+        <div class="container footer-container">
+            <a href="mailto:info@gmail.com" class="footer-email">info@gmail.com</a>
+            <a href="#" class="footer-dev">Информация о разработчике</a>
+        </div>
+    </footer>
+
+    <script>
+        // Проверяем авторизацию при входе на страницу
+        let isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        let currentUserName = localStorage.getItem('userName') || 'Пользователь';
+
+        if (!isLoggedIn) {
+            alert('Добавлять скриншоты могут только зарегистрированные пользователи!');
+            window.location.href = 'index.html'; // Выкидываем на главную
+        } else {
+           document.getElementById('userGreeting').innerHTML = '<span class="greeting-text">Здравствуйте, </span><span class="user-name">' + currentUserName + '</span>';
+        }
+
+        let uploadedImageSrc = '';
+
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadContent = document.getElementById('uploadContent');
+        const publishBtn = document.getElementById('publishBtn');
+        const addActions = document.getElementById('addActions');
+        const uploadZone = document.getElementById('uploadZone');
+        const addDate = document.getElementById('addDate');
+
+        // Загрузка фото
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 3 * 1024 * 1024) { alert('Файл слишком большой! Максимум 3 Мб.'); return; }
+                
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    uploadedImageSrc = event.target.result;
+                    imagePreview.src = uploadedImageSrc;
+                    imagePreview.style.display = 'block';
+                    uploadContent.style.display = 'none'; 
+                    
+                    addActions.style.display = 'flex';
+                    uploadZone.style.height = 'auto';
+                    uploadZone.style.minHeight = '200px';
+                    uploadZone.style.border = 'none';
+                    uploadZone.onclick = null; 
+                    
+                    publishBtn.disabled = false;
+
+                    const today = new Date();
+                    const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+                    addDate.textContent = 'Добавлено ' + today.getDate() + ' ' + months[today.getMonth()];
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+                // Кнопка "Опубликовать"
+                // Кнопка "Опубликовать"
+        function publishImage() {
+            if (!uploadedImageSrc) return;
+
+            const isPrivate = document.getElementById('privateCheckbox').checked;
+
+            // Получаем текущую дату
+            const today = new Date();
+            const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+            const dateString = 'Добавлено ' + today.getDate() + ' ' + months[today.getMonth()];
+
+            // Сохраняем картинку и дату в память браузера (localStorage), 
+            // чтобы они не пропали при переходе на главную
+            localStorage.setItem('newScreenshotImg', uploadedImageSrc);
+            localStorage.setItem('newScreenshotDate', dateString);
+            localStorage.setItem('newScreenshotPrivate', isPrivate);
+
+            // Генерируем "неподбираемую" ссылку (случайный набор букв и цифр)
+            const randomHash = Math.random().toString(36).substring(2, 10);
+            
+            if (isPrivate) {
+                alert('Скриншот опубликован! Он доступен только по прямой ссылке.');
+            } else {
+                alert('Скриншот успешно добавлен на главную страницу!');
+            }
+
+            // Редирект на главную страницу
+            window.location.href = 'index.html?id=' + randomHash;
+        }
+
+        function toggleAddCopyBtn() {
+            const isChecked = document.getElementById('privateCheckbox').checked;
+            const copyBtn = document.getElementById('addCopyBtn');
+            if (isChecked) {
+                copyBtn.style.display = 'flex';
+                showToast(); 
+            } else {
+                copyBtn.style.display = 'none';
+            }
+        }
+
+        // Функция для красивого всплывающего окна
+        function showToast() {
+            // Удаляем старое окно, если оно висит на странице
+            let existingToast = document.getElementById('toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
+
+            // Создаем HTML для окна и добавляем в конец страницы
+            const toastHtml = `
+                <div class="toast show" id="toast">
+                    <div class="toast-icon">✓</div>
+                    <div class="toast-text">Ссылка скопирована</div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', toastHtml);
+            
+            // Удаляем окно через 3 секунды
+            setTimeout(() => { 
+                const toast = document.getElementById('toast');
+                if(toast) toast.remove(); 
+            }, 3000);
+        }
+
+        // Функция копирования ссылки
+        function copyLink() {
+            navigator.clipboard.writeText(window.location.href).catch(() => {});
+            showToast();
+        }
+        
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('userName');
+        }
+    </script>
+</body>
+</html>
