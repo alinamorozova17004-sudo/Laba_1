@@ -118,6 +118,9 @@ header {
     cursor: pointer;
     transition: background 0.2s;
     margin-left: auto;
+    display: flex;          
+    align-items: center;    
+}
 }
 
 .add-btn:hover {
